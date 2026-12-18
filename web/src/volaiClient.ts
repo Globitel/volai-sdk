@@ -79,12 +79,23 @@ export interface ChatSessionInfo {
   expires_at: string | null;
 }
 
+/**
+ * A picture on a question, an option or a card. `alt` says what it shows, in
+ * the conversation language, for customers using a screen reader: use it as
+ * the image's accessible name (`alt`). Without it the picture only repeats
+ * the text beside it: give it an empty `alt` (WCAG 2.1 SC 1.1.1).
+ */
+export interface InteractiveImage {
+  /** Absolute https URL. */
+  url: string;
+  alt?: string;
+}
+
 export interface InteractiveOption {
   id: string;
   title: string;
   description?: string;
-  /** Absolute https URL. */
-  image?: { url: string };
+  image?: InteractiveImage;
 }
 
 /**
@@ -102,7 +113,7 @@ export interface InteractiveMessage {
   layout: 'buttons' | 'list' | 'cards';
   multi: boolean;
   options: InteractiveOption[];
-  image?: { url: string };
+  image?: InteractiveImage;
   /** Label for a control that opens the list, in the conversation language. */
   button_label: string;
 }
@@ -118,11 +129,23 @@ export interface InteractiveCard {
   kind: 'card';
   text: string;
   body?: string;
-  image?: { url: string };
+  image?: InteractiveImage;
   fields: { label: string; value: string; progress?: number }[];
   actions: { id: string; title: string }[];
   template?: string;
   data?: Record<string, unknown>;
+}
+
+/** When a chat session ends if nobody acts (`status()`, `keepAlive()`). */
+export interface ChatSessionTimeouts {
+  ok: boolean;
+  session_id: string;
+  /** The tenant's idle limit. */
+  idle_timeout_seconds: number;
+  /** ISO time the chat closes without activity; null while a human agent is on it. */
+  idle_expires_at: string | null;
+  /** ISO time of the chat's absolute limit, never extended. */
+  expires_at: string;
 }
 
 export interface InteractiveFormField {
@@ -393,6 +416,21 @@ export class VolaiChatSession {
 
   async typing(): Promise<void> {
     await this.client.request(`/sessions/${this.info.session_id}/typing`, { method: 'POST', key: this.info.chat_token });
+  }
+
+  /**
+   * When the chat ends if nobody acts. Warn the customer before
+   * `idle_expires_at` and offer to stay with `keepAlive()` (WCAG 2.1 SC 2.2.1);
+   * it is null while a human agent is on the chat. Throws a `VolaiApiError`
+   * (401, with the reason) once the chat has ended.
+   */
+  async status(): Promise<ChatSessionTimeouts> {
+    return await this.client.request(`/sessions/${this.info.session_id}/status`, { key: this.info.chat_token }) as ChatSessionTimeouts;
+  }
+
+  /** The customer chose to stay: the idle limit starts again. `expires_at` never moves. */
+  async keepAlive(): Promise<ChatSessionTimeouts> {
+    return await this.client.request(`/sessions/${this.info.session_id}/keepalive`, { method: 'POST', key: this.info.chat_token }) as ChatSessionTimeouts;
   }
 
   async close(): Promise<void> {

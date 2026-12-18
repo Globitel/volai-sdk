@@ -162,3 +162,21 @@ final class AttachmentTests: XCTestCase {
         XCTAssertNil(ChatAttachment(json: JSONObject(["type": "chat"]).object("attachment")))
     }
 }
+
+final class ChatSessionTimeoutsTests: XCTestCase {
+    func testParsesStatusAnswer() {
+        let t = ChatSessionTimeouts(json: JSONObject([
+            "ok": true, "session_id": "s", "idle_timeout_seconds": 900,
+            "idle_expires_at": "2026-12-18T06:35:32.762Z", "expires_at": "2026-12-18T14:32:49Z",
+        ]))
+        XCTAssertEqual(t.idleTimeoutSeconds, 900)
+        XCTAssertEqual(t.idleExpiresAt?.timeIntervalSince1970 ?? 0, 1797575732.762, accuracy: 0.001)
+        XCTAssertEqual(t.expiresAt?.timeIntervalSince1970, 1797604369)
+    }
+
+    func testNoIdleExpiryWhileAHumanAgentHoldsTheChat() {
+        let t = ChatSessionTimeouts(json: JSONObject(["idle_timeout_seconds": 900, "idle_expires_at": NSNull(), "expires_at": "2026-12-18T14:32:49.024Z"]))
+        XCTAssertNil(t.idleExpiresAt)
+        XCTAssertNotNil(t.expiresAt)
+    }
+}

@@ -74,6 +74,18 @@ chat.onEvent(async (e) => {
 // A refused form: catch (err) { if (err instanceof VolaiFormError) show(err.errors) }
 ```
 
+## Accessibility
+
+Your app draws the chat, so its accessibility is yours. A picture on a question or a card may carry `image.alt`: set it as the image's `accessibilityLabel`, or mark a picture without one `accessible={false}`. `status()` and `keepAlive()` let you warn before an inactivity close:
+
+```ts
+const t = await chat.status();   // { idleTimeoutSeconds, idleExpiresAt, expiresAt }, times in epoch ms
+// about two minutes before t.idleExpiresAt: show a warning with a "Stay in chat" button
+await chat.keepAlive();          // the idle limit starts again
+```
+
+The full checklist, with the WCAG criteria and a time-limit example: [`docs/ACCESSIBILITY.md`](../docs/ACCESSIBILITY.md).
+
 ## How it works
 
 Audio capture, playback, barge-in, reconnect and the load-balancer affinity cookie are handled by the native libraries (see `ios/README.md` and `android/README.md` in the repository). Events reach JavaScript through `NativeEventEmitter` as `VolaiChatEvent` and `VolaiVoiceEvent`; the classes in `src/index.ts` route them to the right session or call.

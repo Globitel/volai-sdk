@@ -145,7 +145,7 @@ paths:
         "401": { description: Invalid key, invalid or replayed grant, or wrong public link password }
         "402": { description: Credit bundle exhausted }
         "403":
-          description: Verification required (`reason: verification_required`) or agent outside the key's scope
+          description: "Verification required (`reason: verification_required`) or agent outside the key's scope"
         "404": { $ref: "#/components/responses/NotFound" }
         "429":
           description: Tenant voice concurrency limit, guardrail cooldown, or key rate limit
@@ -320,10 +320,41 @@ paths:
     get:
       tags: [Chat]
       summary: Chat session status
+      description: |
+        Whether the chat is still open, and when it ends if nobody acts. Does not
+        count as activity. A chat ends after `idle_timeout_seconds` without a
+        customer message or `keepalive`, and at `expires_at` in any case. Warn the
+        customer before `idle_expires_at` and offer to stay (`keepalive`), which
+        WCAG 2.1 SC 2.2.1 asks of a time limit; at least 20 seconds ahead, two
+        minutes is a good lead. `idle_expires_at` is null while a human agent is
+        queued for or on the chat: it does not idle-expire then. 401 with a
+        `reason` once it has ended.
       security: [{ chatToken: [] }]
       parameters: [{ $ref: "#/components/parameters/sessionId" }]
       responses:
-        "200": { description: Status }
+        "200":
+          description: Open
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatSessionTimeouts" }
+        "401": { description: "Ended: `reason` is `session_expired` (idle or absolute limit), `session_ended`, `guardrail_enforcement` or `invalid_token`" }
+  /sessions/{sessionId}/keepalive:
+    post:
+      tags: [Chat]
+      summary: Keep a chat session open
+      description: |
+        The customer chose to stay after an inactivity warning: counts as activity,
+        like a message, so `idle_expires_at` moves `idle_timeout_seconds` ahead.
+        `expires_at` is never extended. Same answer as `status`.
+      security: [{ chatToken: [] }]
+      parameters: [{ $ref: "#/components/parameters/sessionId" }]
+      responses:
+        "200":
+          description: Kept open
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatSessionTimeouts" }
+        "401": { description: Ended (see `status`) }
   /sessions/{sessionId}/close:
     post:
       tags: [Sessions]
@@ -547,9 +578,7 @@ components:
         kind: { type: string, enum: [card] }
         text: { type: string, description: The card's title }
         body: { type: string }
-        image:
-          type: object
-          properties: { url: { type: string, format: uri } }
+        image: { $ref: "#/components/schemas/InteractiveImage" }
         fields:
           type: array
           maxItems: 12
@@ -619,9 +648,7 @@ components:
         layout: { type: string, enum: [buttons, list, cards], description: "A hint. `buttons`: up to three short options. `list`: more options, longer titles or second lines. `cards`: options with pictures." }
         multi: { type: boolean, description: Always false in this release (one option per answer) }
         button_label: { type: string, description: "Label for a control that opens the options, in the conversation language" }
-        image:
-          type: object
-          properties: { url: { type: string, format: uri } }
+        image: { $ref: "#/components/schemas/InteractiveImage" }
         options:
           type: array
           minItems: 2
@@ -633,9 +660,35 @@ components:
               id: { type: string }
               title: { type: string, maxLength: 60 }
               description: { type: string, maxLength: 72 }
-              image:
-                type: object
-                properties: { url: { type: string, format: uri, description: Absolute https URL } }
+              image: { $ref: "#/components/schemas/InteractiveImage" }
+    InteractiveImage:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, format: uri, description: Absolute https URL }
+        alt:
+          type: string
+          maxLength: 250
+          description: |
+            What the picture shows, in the conversation language, for customers who
+            use a screen reader: set it as the image's accessible name (`alt` on the
+            web, `accessibilityLabel` on iOS and React Native, `contentDescription`
+            on Android, `semanticLabel` in Flutter). Absent when the picture only
+            repeats the text next to it (an option's picture beside its title): mark
+            it decorative then (WCAG 2.1 SC 1.1.1).
+    ChatSessionTimeouts:
+      type: object
+      required: [ok, session_id, idle_timeout_seconds, expires_at]
+      properties:
+        ok: { type: boolean }
+        session_id: { type: string, format: uuid }
+        idle_timeout_seconds: { type: integer, description: The tenant's idle limit for this chat }
+        idle_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the chat closes without activity; null while a human agent is queued for or on it
+        expires_at: { type: string, format: date-time, description: "The chat's absolute limit, never extended" }
     VoiceSession:
       type: object
       properties:

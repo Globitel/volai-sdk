@@ -97,6 +97,18 @@ chat.onEvent(async (e) => {
 // A refused form: VolaiApiError with status 422, body.reason 'invalid_form' and body.errors by field key
 ```
 
+## Accessibility
+
+Your page draws the chat, so its accessibility is yours. The contract gives you what you need: a picture's description in `image.alt` (use it as the `alt`, or `alt=""` when absent), and `session.status()` / `session.keepAlive()` to warn before an inactivity close and let the customer stay:
+
+```ts
+const t = await chat.status();          // { idle_timeout_seconds, idle_expires_at, expires_at }
+// about two minutes before t.idle_expires_at: show a warning with a "Stay in chat" button
+await chat.keepAlive();                 // the idle limit starts again
+```
+
+The full checklist, with the WCAG criteria and a time-limit example: [`docs/ACCESSIBILITY.md`](../docs/ACCESSIBILITY.md).
+
 ## Build from source
 
 ```bash

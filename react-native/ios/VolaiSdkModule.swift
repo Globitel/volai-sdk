@@ -183,6 +183,22 @@ final class VolaiSdkModule: RCTEventEmitter {
         Task { do { try await chat.typing(); resolve(nil) } catch { fail(reject, error) } }
     }
 
+    @objc func chatStatus(_ sessionId: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+        guard let chat = chats[sessionId] else { reject("unknown_session", "No chat session \(sessionId)", nil); return }
+        Task { do { resolve(Self.timeoutsDict(try await chat.status())) } catch { fail(reject, error) } }
+    }
+
+    @objc func chatKeepAlive(_ sessionId: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+        guard let chat = chats[sessionId] else { reject("unknown_session", "No chat session \(sessionId)", nil); return }
+        Task { do { resolve(Self.timeoutsDict(try await chat.keepAlive())) } catch { fail(reject, error) } }
+    }
+
+    /// Times as epoch milliseconds for JavaScript; NSNull for a missing one.
+    static func timeoutsDict(_ t: ChatSessionTimeouts) -> [String: Any] {
+        func ms(_ date: Date?) -> Any { date.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull() }
+        return ["idleTimeoutSeconds": t.idleTimeoutSeconds, "idleExpiresAt": ms(t.idleExpiresAt), "expiresAt": ms(t.expiresAt)]
+    }
+
     @objc func closeChat(_ sessionId: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
         guard let chat = chats.removeValue(forKey: sessionId) else { resolve(nil); return }
         chatPumps.removeValue(forKey: sessionId)?.cancel()

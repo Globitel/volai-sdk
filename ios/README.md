@@ -80,6 +80,18 @@ for await event in chat.events {
 // A refused form: catch VolaiError.invalidForm(let errors, _) and show errors[fieldKey]
 ```
 
+## Accessibility
+
+Your app draws the chat, so its accessibility is yours. A picture on a question or a card may carry `alt` (`event.object("interactive")?.object("image")?.string("alt")`): set it as the image's `accessibilityLabel`, or hide a picture without one from VoiceOver. `status()` and `keepAlive()` let you warn before an inactivity close:
+
+```swift
+let t = try await chat.status()   // idleTimeoutSeconds, idleExpiresAt (nil while a human agent is on it), expiresAt
+// about two minutes before t.idleExpiresAt: show a warning with a "Stay in chat" button
+try await chat.keepAlive()        // the idle limit starts again
+```
+
+The full checklist, with the WCAG criteria and a time-limit example: [`docs/ACCESSIBILITY.md`](../docs/ACCESSIBILITY.md).
+
 ## What the package does for you
 
 - Audio session in play-and-record, voice-chat mode, which gives hardware echo cancellation; capture resampled to 16 kHz in 20 ms frames, playback from a jitter buffer at the device's output rate.

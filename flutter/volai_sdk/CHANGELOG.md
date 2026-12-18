@@ -1,3 +1,9 @@
+## 0.4.0
+
+- `status()` and `keepAlive()` on `VolaiChatSession`, with `ChatSessionTimeouts`: warn the customer before a chat closes for inactivity and let them stay (WCAG 2.1 SC 2.2.1). `idleExpiresAt` is null while a human agent is on the chat.
+- A picture on a question or a card may carry `alt` in the event (`image['alt']`): pass it as the image's `semanticLabel`.
+- Needs the Volai release that carries `keepalive`. Contract 1.
+
 ## 0.3.0
 
 - `capabilities` on `SessionRequest`: the app says what it draws itself (`interactive`, `forms`, `cards`, `client_actions`) and receives questions with options, forms, cards and app steps as events instead of plain text.

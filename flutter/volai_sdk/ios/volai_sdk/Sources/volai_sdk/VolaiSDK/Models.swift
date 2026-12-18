@@ -218,6 +218,36 @@ func resumeURL(from wsURL: URL, sessionId: String, resumeToken: String) -> URL? 
 /// `chat` events, and what `VolaiChatSession.uploadAttachment` returns. `url` is
 /// portal-relative; use `downloadURL` or `VolaiChatSession.attachmentURL(_:)`
 /// for an absolute link.
+/// When a chat ends if nobody acts (`VolaiChatSession.status()` / `keepAlive()`).
+/// Warn the customer before `idleExpiresAt` and offer to stay (WCAG 2.1 SC 2.2.1).
+public struct ChatSessionTimeouts: Equatable {
+    /// The tenant's idle limit for this chat.
+    public let idleTimeoutSeconds: Int
+    /// When the chat closes without activity; nil while a human agent is on it.
+    public let idleExpiresAt: Date?
+    /// The chat's absolute limit, never extended.
+    public let expiresAt: Date?
+
+    public init(idleTimeoutSeconds: Int, idleExpiresAt: Date?, expiresAt: Date?) {
+        self.idleTimeoutSeconds = idleTimeoutSeconds
+        self.idleExpiresAt = idleExpiresAt
+        self.expiresAt = expiresAt
+    }
+
+    /// Parses the `status` / `keepalive` answer.
+    public init(json: JSONObject) {
+        func date(_ key: String) -> Date? {
+            guard let text = json.string(key) else { return nil }
+            let withFraction = ISO8601DateFormatter()
+            withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            return withFraction.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+        }
+        self.init(idleTimeoutSeconds: json.int("idle_timeout_seconds") ?? 0,
+                  idleExpiresAt: date("idle_expires_at"),
+                  expiresAt: date("expires_at"))
+    }
+}
+
 public struct ChatAttachment: Equatable {
     public let url: String
     public let filename: String

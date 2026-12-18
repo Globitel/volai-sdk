@@ -81,6 +81,18 @@ chat.events.collect { event ->
 // A refused form: catch (e: VolaiException.InvalidForm) and show e.errors[fieldKey]
 ```
 
+## Accessibility
+
+Your app draws the chat, so its accessibility is yours. A picture on a question or a card may carry `alt` (`event.optJSONObject("interactive")?.optJSONObject("image")?.optString("alt")`): set it as the image's `contentDescription`, or mark a picture without one as not important for accessibility. `status()` and `keepAlive()` let you warn before an inactivity close:
+
+```kotlin
+val t = chat.status()   // idleTimeoutSeconds, idleExpiresAtMillis (null while a human agent is on it), expiresAtMillis
+// about two minutes before t.idleExpiresAtMillis: show a warning with a "Stay in chat" button
+chat.keepAlive()        // the idle limit starts again
+```
+
+The full checklist, with the WCAG criteria and a time-limit example: [`docs/ACCESSIBILITY.md`](../docs/ACCESSIBILITY.md).
+
 ## What the library does for you
 
 - `AudioRecord` on the `VOICE_COMMUNICATION` source at 16 kHz in 20 ms frames with the platform echo canceller and noise suppressor when available; `AudioTrack` playback at 24 kHz from a jitter buffer; `MODE_IN_COMMUNICATION` for the duration of the call.

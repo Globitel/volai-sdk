@@ -31,7 +31,11 @@ class ChatSession internal constructor(private val client: VolaiClient, val info
      *
      *  With [SessionRequest.capabilities] set, also `interactive` (its `interactive` object is a question
      *  with options, a form or a card, by `kind`), `interactive_answered` (lock what was drawn) and
-     *  `client_action` (a step the app carries out: `id`, `action`, `params`, `token`, `content`). */
+     *  `client_action` (a step the app carries out: `id`, `action`, `params`, `token`, `content`).
+     *
+     *  A picture on a question or a card (`image`) may carry `alt`, what it shows in the conversation
+     *  language: set it as the image's `contentDescription`. Without it, mark the image decorative
+     *  (`importantForAccessibility = no`, or a null `contentDescription` in Compose). */
     val events: SharedFlow<JSONObject> = _events
 
     @Volatile
@@ -190,6 +194,16 @@ class ChatSession internal constructor(private val client: VolaiClient, val info
     suspend fun typing() {
         client.request("/sessions/${info.sessionId}/typing", "POST", key = info.chatToken)
     }
+
+    /** When the chat ends if nobody acts; does not count as activity. Warn the customer about two
+     *  minutes before [ChatSessionTimeouts.idleExpiresAtMillis] and offer to stay with [keepAlive]
+     *  (WCAG 2.1 SC 2.2.1). Throws [VolaiException.Api] with status 401 once the chat has ended. */
+    suspend fun status(): ChatSessionTimeouts =
+        ChatSessionTimeouts.fromJson(client.request("/sessions/${info.sessionId}/status", key = info.chatToken))
+
+    /** The customer chose to stay: the idle limit starts again. [ChatSessionTimeouts.expiresAtMillis] never moves. */
+    suspend fun keepAlive(): ChatSessionTimeouts =
+        ChatSessionTimeouts.fromJson(client.request("/sessions/${info.sessionId}/keepalive", "POST", key = info.chatToken))
 
     suspend fun close() {
         if (isClosed) return
