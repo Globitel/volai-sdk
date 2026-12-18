@@ -69,6 +69,12 @@ const resample24to16 = (buf) => { const n = buf.length / 2, m = Math.floor(n * 2
         const t0 = Date.now();
         while (Date.now() - t0 < 40000 && !events.some((e) => e.type === 'chat' || e.type === 'chat_complete')) await sleep(250);
         check('agent reply arrived on the event stream', events.some((e) => e.type === 'chat' || e.type === 'chat_complete'), `events=${[...new Set(events.map((e) => e.type))].join(',')}`);
+        // When the chat ends if nobody acts, so an app can warn first (WCAG 2.2.1; needs the server with keepalive).
+        const st = await api(`/sessions/${sid}/status`, { key: tok });
+        check('status says when the chat ends', st.status === 200 && Number.isInteger(st.json.idle_timeout_seconds) && 'idle_expires_at' in st.json && !!st.json.expires_at,
+            `idle=${st.json?.idle_timeout_seconds}s idle_expires_at=${st.json?.idle_expires_at} expires_at=${st.json?.expires_at}`);
+        const ka = await api(`/sessions/${sid}/keepalive`, { method: 'POST', key: tok });
+        check('keepalive keeps the chat open', ka.status === 200 && ka.json.expires_at === st.json?.expires_at, `status=${ka.status}`);
         // Interactive messages: an answer to a question this session never received is refused,
         // and so is a result for a client action it never received (needs Volai v1.4.18).
         const stray = await api(`/sessions/${sid}/messages`, { method: 'POST', key: tok, body: { message_id: crypto.randomUUID(), interaction_reply: { interactive_id: crypto.randomUUID(), option_ids: ['x'] } } });

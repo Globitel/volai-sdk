@@ -17,6 +17,10 @@ public final class VolaiChatSession {
     /// question with options, a form or a card, by `kind`), `interactive_answered` (lock what
     /// was drawn) and `client_action` (a step the app carries out: `id`, `action`, `params`,
     /// `token`, `content`).
+    ///
+    /// A picture on a question or a card (`image`) may carry `alt`, what it shows in the
+    /// conversation language: set it as the image's `accessibilityLabel`. Without it, mark the
+    /// image decorative (`accessibilityHidden(true)`): it repeats the text beside it.
     public let events: AsyncStream<JSONObject>
 
     init(client: VolaiClient, info: ChatSessionInfo) {
@@ -191,6 +195,19 @@ public final class VolaiChatSession {
 
     public func typing() async throws {
         try await client.request("/sessions/\(info.sessionId)/typing", method: "POST", key: info.chatToken)
+    }
+
+    /// When the chat ends if nobody acts; does not count as activity. Warn the customer about
+    /// two minutes before `idleExpiresAt` and offer to stay with `keepAlive()` (WCAG 2.1 SC
+    /// 2.2.1). Throws `VolaiError.api` with status 401 once the chat has ended.
+    public func status() async throws -> ChatSessionTimeouts {
+        ChatSessionTimeouts(json: try await client.request("/sessions/\(info.sessionId)/status", key: info.chatToken))
+    }
+
+    /// The customer chose to stay: the idle limit starts again. `expiresAt` never moves.
+    @discardableResult
+    public func keepAlive() async throws -> ChatSessionTimeouts {
+        ChatSessionTimeouts(json: try await client.request("/sessions/\(info.sessionId)/keepalive", method: "POST", key: info.chatToken))
     }
 
     public func close() async {

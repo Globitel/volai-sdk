@@ -1675,7 +1675,7 @@ PODS:
   - ReactNativeDependencies (0.87.1)
   - SocketRocket (0.7.1):
     - ReactNativeDependencies
-  - VolaiReactNativeSdk (0.1.0):
+  - VolaiReactNativeSdk (0.3.0):
     - React-Core
   - Yoga (0.0.0):
     - React-Core-prebuilt
@@ -1965,7 +1965,7 @@ SPEC CHECKSUMS:
   React-bridging: ad588ebf664b5339b159f7bb1076a52967a5e433
   React-callinvoker: 33c0c2c46a808f55ef5a2927fa373977a334ea3e
   React-Core: 48305724ff82e5922efc52bf8d0e713fbf84be5a
-  React-Core-prebuilt: d02240839df49bdfe03148fae0a647aaf7288d53
+  React-Core-prebuilt: cd44efd12c9bfad37c194372a6d3a18a6a6d5c00
   React-CoreModules: a190415306d55fbe58fb3d8eb045c0e46c5c8437
   React-cxxreact: 2ed666fa84fbcda80286da0c2fd6ad8636c7e9d0
   React-cxxstableapi: 1e0ad8a5ecb7f2f5440c012798cf20bec6341c1f
@@ -2033,7 +2033,7 @@ SPEC CHECKSUMS:
   ReactCommon: 749169e12aa3461a3df3656a00e48dbe0456b2d6
   ReactNativeDependencies: 94c922c39e0e6150ee9ad05e2ca1946e0ef55783
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
-  VolaiReactNativeSdk: 665afaea0d613bc5bd8af469065378162821a0e6
+  VolaiReactNativeSdk: 7beb7d279fabc40f08eadc048811761fe5e463bd
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e
 
 PODFILE CHECKSUM: 0351618020883203bffc2e7b6998d394dd9ff582

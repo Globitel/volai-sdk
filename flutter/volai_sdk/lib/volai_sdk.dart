@@ -185,6 +185,32 @@ class ChatAttachment {
   Map<String, Object?> toMap() => {'url': url, 'filename': filename, 'mimetype': mimeType, 'size': size};
 }
 
+/// When a chat ends if nobody acts ([VolaiChatSession.status],
+/// [VolaiChatSession.keepAlive]). Warn the customer before [idleExpiresAt] and
+/// offer to stay (WCAG 2.1 SC 2.2.1).
+class ChatSessionTimeouts {
+  ChatSessionTimeouts({required this.idleTimeoutSeconds, this.idleExpiresAt, this.expiresAt});
+
+  /// Parses the native answer (times as epoch milliseconds).
+  factory ChatSessionTimeouts.fromMap(Map<String, dynamic> m) {
+    DateTime? at(Object? ms) => ms is num ? DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true) : null;
+    return ChatSessionTimeouts(
+      idleTimeoutSeconds: (m['idleTimeoutSeconds'] as num?)?.toInt() ?? 0,
+      idleExpiresAt: at(m['idleExpiresAt']),
+      expiresAt: at(m['expiresAt']),
+    );
+  }
+
+  /// The tenant's idle limit for this chat.
+  final int idleTimeoutSeconds;
+
+  /// When the chat closes without activity; null while a human agent is on it.
+  final DateTime? idleExpiresAt;
+
+  /// The chat's absolute limit, never extended.
+  final DateTime? expiresAt;
+}
+
 /// Result of [VolaiChatSession.sendAttachment].
 class SentAttachment {
   SentAttachment(this.messageId, this.attachment);
@@ -261,6 +287,11 @@ class VolaiChatSession {
   /// `interactive` map is a question with options, a form or a card, by
   /// `kind`), `interactive_answered` (lock what was drawn) and `client_action`
   /// (a step the app carries out: `id`, `action`, `params`, `token`, `content`).
+  ///
+  /// A picture on a question or a card (`image`) may carry `alt`, what it
+  /// shows in the conversation language: pass it as the image's
+  /// `semanticLabel`. Without it, set `excludeFromSemantics: true`: the
+  /// picture repeats the text beside it (WCAG 2.1 SC 1.1.1).
   Stream<Map<String, dynamic>> get events => _controller.stream;
 
   /// Opens the event stream. Idempotent.
@@ -356,6 +387,18 @@ class VolaiChatSession {
       _call<void>('ackChatMessage', {'sessionId': info.sessionId, 'messageId': messageId, 'status': status});
 
   Future<void> typing() => _call<void>('chatTyping', {'sessionId': info.sessionId});
+
+  /// When the chat ends if nobody acts; does not count as activity. Warn the
+  /// customer about two minutes before [ChatSessionTimeouts.idleExpiresAt]
+  /// and offer to stay with [keepAlive] (WCAG 2.1 SC 2.2.1). Throws a
+  /// [VolaiException] with `status` 401 once the chat has ended.
+  Future<ChatSessionTimeouts> status() async =>
+      ChatSessionTimeouts.fromMap(_toMap(await _call<Map<Object?, Object?>>('chatStatus', {'sessionId': info.sessionId})));
+
+  /// The customer chose to stay: the idle limit starts again.
+  /// [ChatSessionTimeouts.expiresAt] never moves.
+  Future<ChatSessionTimeouts> keepAlive() async =>
+      ChatSessionTimeouts.fromMap(_toMap(await _call<Map<Object?, Object?>>('chatKeepAlive', {'sessionId': info.sessionId})));
 
   Future<void> close() async {
     if (closed) return;

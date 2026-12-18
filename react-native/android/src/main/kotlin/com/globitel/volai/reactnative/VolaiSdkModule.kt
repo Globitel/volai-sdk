@@ -10,6 +10,7 @@ import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.globitel.volai.ChatAttachment
 import com.globitel.volai.ChatSession
+import com.globitel.volai.ChatSessionTimeouts
 import com.globitel.volai.SessionReady
 import com.globitel.volai.SessionRequest
 import com.globitel.volai.VoiceCall
@@ -213,6 +214,25 @@ class VolaiSdkModule(private val reactContext: ReactApplicationContext) : ReactC
     fun chatTyping(sessionId: String, promise: Promise) {
         val chat = synchronized(chats) { chats[sessionId] } ?: return promise.reject("unknown_session", "No chat session $sessionId")
         scope.launch { try { chat.typing(); promise.resolve(null) } catch (e: Exception) { promise.fail(e) } }
+    }
+
+    @ReactMethod
+    fun chatStatus(sessionId: String, promise: Promise) {
+        val chat = synchronized(chats) { chats[sessionId] } ?: return promise.reject("unknown_session", "No chat session $sessionId")
+        scope.launch { try { promise.resolve(timeoutsMap(chat.status())) } catch (e: Exception) { promise.fail(e) } }
+    }
+
+    @ReactMethod
+    fun chatKeepAlive(sessionId: String, promise: Promise) {
+        val chat = synchronized(chats) { chats[sessionId] } ?: return promise.reject("unknown_session", "No chat session $sessionId")
+        scope.launch { try { promise.resolve(timeoutsMap(chat.keepAlive())) } catch (e: Exception) { promise.fail(e) } }
+    }
+
+    /** Times as epoch milliseconds for JavaScript; null for a missing one. */
+    private fun timeoutsMap(t: ChatSessionTimeouts): WritableMap = Arguments.createMap().apply {
+        putInt("idleTimeoutSeconds", t.idleTimeoutSeconds)
+        t.idleExpiresAtMillis?.let { putDouble("idleExpiresAt", it.toDouble()) } ?: putNull("idleExpiresAt")
+        t.expiresAtMillis?.let { putDouble("expiresAt", it.toDouble()) } ?: putNull("expiresAt")
     }
 
     @ReactMethod

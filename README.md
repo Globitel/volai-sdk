@@ -16,6 +16,10 @@ Voice runs as **plain PCM over one WebSocket**. No WebRTC, no media server libra
 
 The contract every SDK implements: [`docs/openapi.yaml`](docs/openapi.yaml) (REST) and [`docs/voice-ws-protocol.md`](docs/voice-ws-protocol.md) (voice socket). Changes by server release: [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
+## Accessibility
+
+The SDKs carry no UI: the app that draws the chat owns its WCAG 2.1 AA conformance. The contract gives an app what it needs (voice transcripts, picture descriptions, form labels and errors, and a warning before an inactivity close); [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) is the checklist.
+
 ## Credentials
 
 Your Volai administrator creates two keys under General Settings, API keys:

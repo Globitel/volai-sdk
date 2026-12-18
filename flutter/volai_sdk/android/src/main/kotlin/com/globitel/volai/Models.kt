@@ -125,6 +125,43 @@ internal fun resumeUrl(wsUrl: String, sessionId: String, resumeToken: String): S
  * events, and what [ChatSession.uploadAttachment] returns. [url] is portal-relative;
  * use [downloadUrl] or [ChatSession.attachmentUrl] for an absolute link.
  */
+/**
+ * When a chat ends if nobody acts ([ChatSession.status] / [ChatSession.keepAlive]).
+ * Warn the customer before [idleExpiresAtMillis] and offer to stay (WCAG 2.1 SC 2.2.1).
+ */
+data class ChatSessionTimeouts(
+    /** The tenant's idle limit for this chat. */
+    val idleTimeoutSeconds: Int,
+    /** When the chat closes without activity (epoch ms); null while a human agent is on it. */
+    val idleExpiresAtMillis: Long?,
+    /** The chat's absolute limit (epoch ms), never extended. */
+    val expiresAtMillis: Long?,
+) {
+    companion object {
+        /** Parses the `status` / `keepalive` answer. */
+        fun fromJson(json: JSONObject): ChatSessionTimeouts = ChatSessionTimeouts(
+            idleTimeoutSeconds = json.optInt("idle_timeout_seconds", 0),
+            idleExpiresAtMillis = parseIsoMillis(json.str("idle_expires_at")),
+            expiresAtMillis = parseIsoMillis(json.str("expires_at")),
+        )
+
+        // java.time needs API 26; SimpleDateFormat's X pattern works from API 24.
+        internal fun parseIsoMillis(text: String?): Long? {
+            if (text.isNullOrEmpty()) return null
+            for (pattern in listOf("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX")) {
+                try {
+                    val format = java.text.SimpleDateFormat(pattern, java.util.Locale.US)
+                    format.timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    return format.parse(text)?.time
+                } catch (_: java.text.ParseException) {
+                    // try the next pattern
+                }
+            }
+            return null
+        }
+    }
+}
+
 data class ChatAttachment(
     val url: String,
     val filename: String,

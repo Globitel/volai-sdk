@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import com.globitel.volai.ChatAttachment
 import com.globitel.volai.ChatSession
+import com.globitel.volai.ChatSessionTimeouts
 import com.globitel.volai.SessionReady
 import com.globitel.volai.SessionRequest
 import com.globitel.volai.VoiceCall
@@ -190,6 +191,14 @@ class VolaiSdkPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChan
                 val chat = requireChat(call, result) ?: return
                 scope.launch { try { chat.typing(); result.ok(null) } catch (e: Exception) { result.fail(e) } }
             }
+            "chatStatus" -> {
+                val chat = requireChat(call, result) ?: return
+                scope.launch { try { result.ok(timeoutsMap(chat.status())) } catch (e: Exception) { result.fail(e) } }
+            }
+            "chatKeepAlive" -> {
+                val chat = requireChat(call, result) ?: return
+                scope.launch { try { result.ok(timeoutsMap(chat.keepAlive())) } catch (e: Exception) { result.fail(e) } }
+            }
             "closeChat" -> {
                 val sessionId = call.argument<String>("sessionId") ?: return result.success(null)
                 val chat = synchronized(chats) { chats.remove(sessionId) } ?: return result.success(null)
@@ -258,6 +267,13 @@ class VolaiSdkPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChan
         val ext = filename.substringAfterLast('.', "").lowercase()
         return android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: ChatAttachment.guessMimeType(filename)
     }
+
+    /** Times as epoch milliseconds; null for a missing one. */
+    private fun timeoutsMap(t: ChatSessionTimeouts): Map<String, Any?> = mapOf(
+        "idleTimeoutSeconds" to t.idleTimeoutSeconds,
+        "idleExpiresAt" to t.idleExpiresAtMillis,
+        "expiresAt" to t.expiresAtMillis,
+    )
 
     private fun attachmentMap(attachment: ChatAttachment, messageId: String? = null): Map<String, Any?> = buildMap {
         put("attachment", jsonToMap(attachment.toJson()))

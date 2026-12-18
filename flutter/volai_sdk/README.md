@@ -82,6 +82,18 @@ chat.events.listen((e) async {
 // A refused form: on VolaiFormException catch (err) { show(err.errors); }
 ```
 
+## Accessibility
+
+Your app draws the chat, so its accessibility is yours. A picture on a question or a card may carry `image['alt']`: pass it as the image's `semanticLabel`, or set `excludeFromSemantics: true` on a picture without one. `status()` and `keepAlive()` let you warn before an inactivity close:
+
+```dart
+final t = await chat.status();   // idleTimeoutSeconds, idleExpiresAt (null while a human agent is on it), expiresAt
+// about two minutes before t.idleExpiresAt: show a warning with a "Stay in chat" button
+await chat.keepAlive();          // the idle limit starts again
+```
+
+The full checklist, with the WCAG criteria and a time-limit example: [`docs/ACCESSIBILITY.md`](https://github.com/Globitel/volai-sdk/blob/main/docs/ACCESSIBILITY.md).
+
 ## How it works
 
 Audio capture, playback, barge-in, reconnect and the load-balancer affinity cookie are handled by the native libraries (see `ios/README.md` and `android/README.md` in the repository). The plugin exposes one method channel (`com.globitel.volai/sdk`) and one event channel (`com.globitel.volai/events`); `lib/volai_sdk.dart` routes events to the right session or call.

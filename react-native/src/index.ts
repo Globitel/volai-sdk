@@ -18,6 +18,8 @@ interface NativeVolaiSdk {
   chatInteractionReply(sessionId: string, reply: string, messageId: string | null): Promise<Json>;
   chatClientActionResult(sessionId: string, actionId: string, outcome: string): Promise<void>;
   chatTyping(sessionId: string): Promise<void>;
+  chatStatus(sessionId: string): Promise<Json>;
+  chatKeepAlive(sessionId: string): Promise<Json>;
   closeChat(sessionId: string): Promise<void>;
   createVoice(request: Json, mode: string): Promise<Json>;
   connectVoice(callId: string): Promise<Json>;
@@ -63,11 +65,36 @@ export interface SessionRequest {
   language?: string;
 }
 
+/**
+ * A picture on a question, an option or a card. `alt` says what it shows, in
+ * the conversation language: set it as the image's `accessibilityLabel`.
+ * Without it the picture repeats the text beside it: mark it decorative
+ * (`accessible={false}`) (WCAG 2.1 SC 1.1.1).
+ */
+export interface InteractiveImage {
+  url: string;
+  alt?: string;
+}
+
 export interface InteractiveOption {
   id: string;
   title: string;
   description?: string;
-  image?: { url: string };
+  image?: InteractiveImage;
+}
+
+/**
+ * When a chat ends if nobody acts (`status()`, `keepAlive()`); times are epoch
+ * milliseconds. Warn the customer before `idleExpiresAt` and offer to stay
+ * (WCAG 2.1 SC 2.2.1).
+ */
+export interface ChatSessionTimeouts {
+  /** The tenant's idle limit. */
+  idleTimeoutSeconds: number;
+  /** When the chat closes without activity; null while a human agent is on it. */
+  idleExpiresAt: number | null;
+  /** The chat's absolute limit, never extended. */
+  expiresAt: number | null;
 }
 
 /** A question with options to draw: `event.interactive` of an `interactive` event. Answer with `reply`. */
@@ -79,7 +106,7 @@ export interface InteractiveMessage {
   layout: 'buttons' | 'list' | 'cards';
   multi: boolean;
   options: InteractiveOption[];
-  image?: { url: string };
+  image?: InteractiveImage;
   button_label: string;
 }
 
@@ -89,7 +116,7 @@ export interface InteractiveCard {
   kind: 'card';
   text: string;
   body?: string;
-  image?: { url: string };
+  image?: InteractiveImage;
   fields: { label: string; value: string; progress?: number }[];
   actions: { id: string; title: string }[];
   template?: string;
@@ -311,6 +338,20 @@ export class VolaiChatSession {
 
   typing(): Promise<void> {
     return native!.chatTyping(this.info.sessionId);
+  }
+
+  /**
+   * When the chat ends if nobody acts; does not count as activity. Warn the
+   * customer about two minutes before `idleExpiresAt` and offer to stay with
+   * `keepAlive()` (WCAG 2.1 SC 2.2.1). Rejects (status 401) once the chat has ended.
+   */
+  async status(): Promise<ChatSessionTimeouts> {
+    return (await native!.chatStatus(this.info.sessionId)) as unknown as ChatSessionTimeouts;
+  }
+
+  /** The customer chose to stay: the idle limit starts again. `expiresAt` never moves. */
+  async keepAlive(): Promise<ChatSessionTimeouts> {
+    return (await native!.chatKeepAlive(this.info.sessionId)) as unknown as ChatSessionTimeouts;
   }
 
   async close(): Promise<void> {

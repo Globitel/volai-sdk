@@ -155,6 +155,12 @@ public final class VolaiSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
         case "chatTyping":
             guard let chat = requireChat(args, result) else { return }
             Task { do { try await chat.typing(); reply(result, nil) } catch { fail(result, error) } }
+        case "chatStatus":
+            guard let chat = requireChat(args, result) else { return }
+            Task { do { reply(result, Self.timeoutsDict(try await chat.status())) } catch { fail(result, error) } }
+        case "chatKeepAlive":
+            guard let chat = requireChat(args, result) else { return }
+            Task { do { reply(result, Self.timeoutsDict(try await chat.keepAlive())) } catch { fail(result, error) } }
         case "closeChat":
             guard let sessionId = args["sessionId"] as? String, let chat = chats.removeValue(forKey: sessionId) else { result(nil); return }
             chatPumps.removeValue(forKey: sessionId)?.cancel()
@@ -216,6 +222,12 @@ public final class VolaiSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
             return mime
         }
         return "application/octet-stream"
+    }
+
+    /// Times as epoch milliseconds; NSNull for a missing one.
+    private static func timeoutsDict(_ t: ChatSessionTimeouts) -> [String: Any] {
+        func ms(_ date: Date?) -> Any { date.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) } ?? NSNull() }
+        return ["idleTimeoutSeconds": t.idleTimeoutSeconds, "idleExpiresAt": ms(t.idleExpiresAt), "expiresAt": ms(t.expiresAt)]
     }
 
     private static func attachmentDict(_ attachment: ChatAttachment, messageId: String? = nil) -> [String: Any] {
